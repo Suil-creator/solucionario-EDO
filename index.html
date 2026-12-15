@@ -1,6 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Campo de soluciones</title>
-<meta name="claude:search" content="Solucionador de ecuaciones diferenciales de primer y segundo orden en español. Subes una foto del ejercicio o escribes la ecuación y obtienes la solución paso a paso y su gráfica con campo de pendientes. Incluye a Euler, un tutor con IA y avatar de muñeco para resolver dudas, también con fotos. Incluye un formulario de EDO: separables, lineales, exactas, Bernoulli, Laplace y más.">
+<meta name="claude:search" content="Solucionador de ecuaciones diferenciales en español que funciona sin inteligencia artificial y sin conexión a servicios externos. Escribes la ecuación y obtienes la solución paso a paso y su gráfica con campo de pendientes. Resuelve lineales de primer y segundo orden con coeficientes constantes y separables sencillas. Incluye un formulario de EDO y a Euler, un asistente que explica cada paso.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef4f3;--card:#fff;--ink:#14213d;--soft:#56657f;--grid:#d5e3e2;--field:#4f8f95;--curve:#c2185b;--acc:#1d4ed8;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -64,6 +68,8 @@ summary{cursor:pointer;font:600 1.1rem "Bricolage Grotesque",sans-serif}
 #sug button,#keys button{white-space:nowrap;font-size:.9rem;padding:4px 10px}
 #pv{overflow-x:auto;min-height:1.6em}
 </style>
+</head>
+<body>
 <div class="wrap">
 <claude-header>
 <h1>Campo de soluciones</h1>
@@ -74,14 +80,6 @@ summary{cursor:pointer;font:600 1.1rem "Bricolage Grotesque",sans-serif}
 <main id="resolver" class="layout">
 <section class="box form">
 <h2>Escribe tu ecuación</h2>
-<div class="foto">
-<h3>Resolver desde una foto</h3>
-<label id="drop" for="pfile" tabindex="0"><b>Sube o toma una foto del ejercicio</b><span>También puedes arrastrarla o pegarla (Ctrl+V)</span><img id="pimg" alt="Foto del ejercicio" hidden></label>
-<input type="file" id="pfile" accept="image/*" hidden>
-<div class="row"><button class="main" id="pgo" disabled>Resolver la foto</button><button id="pquita" hidden>Quitar foto</button></div>
-</div>
-<hr>
-<h3>O escribe la ecuación</h3>
 <div class="row"><select id="ord" aria-label="Orden"><option value="1">Primer orden</option><option value="2">Segundo orden</option></select></div>
 <div class="eq"><b id="lhs">y′ =</b><input id="f" value="x - y" aria-label="Lado derecho de la ecuación" autocapitalize="off" spellcheck="false"></div>
 <div id="pv" aria-label="Así se interpreta tu ecuación"></div><div class="row" id="keys"></div>
@@ -90,8 +88,8 @@ summary{cursor:pointer;font:600 1.1rem "Bricolage Grotesque",sans-serif}
 <label>y(x₀)<input id="y0" type="number" step="any" value="1"></label>
 <label id="lv" hidden>y′(x₀)<input id="v0" type="number" step="any" value="0"></label>
 </div>
-<div class="row"><input id="met" placeholder="Método deseado (opcional), ej. Laplace" aria-label="Método deseado"></div>
-<div class="row"><button class="main" id="go">Resolver paso a paso</button><button id="stop" hidden>Detener</button></div>
+<input id="met" hidden>
+<div class="row"><button class="main" id="go">Resolver paso a paso</button></div>
 <div class="row" id="ejs"><small>Ejemplos:</small></div>
 </section>
 
@@ -118,8 +116,7 @@ summary{cursor:pointer;font:600 1.1rem "Bricolage Grotesque",sans-serif}
 <div class="row"><span class="av"></span><h3 style="flex:1">Euler</h3><button id="nuevo">Borrar</button><button id="cx" aria-label="Cerrar">✕</button></div>
 <div id="msgs" aria-live="polite"></div>
 <div id="sug"></div>
-<small id="adj" style="padding:0 12px"></small>
-<div class="row"><button id="foto" aria-label="Adjuntar foto">📷</button><input type="file" id="file" accept="image/*" hidden><input id="txt" placeholder="Escribe tu duda…" aria-label="Tu duda"><button class="main" id="env">Enviar</button></div>
+<div class="row"><input id="txt" placeholder="Escribe tu duda…" aria-label="Tu duda"><button class="main" id="env">Enviar</button></div>
 </aside>
 
 <script>
@@ -209,100 +206,304 @@ new ResizeObserver(dibuja).observe(cv);
 new MutationObserver(dibuja).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',dibuja);
 
-let _ia=null;
-const pideIA=()=>_ia||(_ia=Promise.resolve().then(()=>window.claude&&window.claude.use?window.claude.use('sample'):null).catch(e=>{_ia=null;throw e}));
-let ctl,tema;
-$('stop').onclick=()=>ctl&&ctl.abort();
-$('vf').onclick=()=>{ve('formulas');const d=$('d-'+tema);d.open=true;d.scrollIntoView()};
-$('go').onclick=()=>resolver(null);
-async function resolver(fe){
- const est=$('estado');
- if(!fe){try{compila()}catch(e){est.textContent='Revisa la ecuación antes de resolver: '+e.message;return}}
- $('go').disabled=true;$('pgo').disabled=true;$('pasos').textContent='';ultima='';$('vf').hidden=true;est.textContent='Preparando la solución…';
- let hechos=0;
- const pinta=(t,fin)=>{const S=t.split(/^##[ \t]*/m).slice(1);
-  for(;hechos<S.length-(fin?0:1);hechos++){const i=S[hechos].indexOf('\n'),tit=S[hechos].slice(0,i<0?undefined:i).trim(),txt=i<0?'':S[hechos].slice(i+1).trim();
-   if(tit==='Tema'){tema=txt.toLowerCase();$('vf').hidden=!$('d-'+tema);continue}
-   if(tit==='Datos'){try{const d=JSON.parse(txt.replace(/```\w*/g,'').trim());if(d&&d.f&&(d.orden==1||d.orden==2)){carga([+d.orden,String(d.f),+d.x0||0,+d.y0||0,+d.v0||0])}}catch(_){}continue}
-   const li=document.createElement('li'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=tit;p.textContent=txt;if(/^Soluci/.test(tit))li.className='fin';li.append(h,p,duda(tit));$('pasos').append(li);tex(li)}};
- try{
-  const sample=await pideIA();
-  if(!sample){est.textContent='El paso a paso no está disponible en esta vista. Abre la página en claude.ai con tu sesión iniciada. La gráfica y las fórmulas sí funcionan.';return}
-  ctl=new AbortController();$('stop').hidden=false;
-  const n=$('ord').value,ci=`y(${$('x0').value})=${$('y0').value}`+(n==='2'?`, y'(${$('x0').value})=${$('v0').value}`:'');
-  const enun=fe?'La imagen adjunta contiene el ejercicio. Léelo con cuidado. Si algo es ilegible o falta un dato, dilo en el primer paso y resuelve con la interpretación más razonable.':`${n==='2'?"y''":"y'"} = ${$('f').value}\nCondiciones iniciales: ${ci}`;
-  const q=`Eres Euler, profesor de ecuaciones diferenciales. Resuelve en español, con rigor y paso a paso para un estudiante:
-${enun}
-Método pedido: ${$('met').value||'el más adecuado'} (si no aplica, explícalo y usa otro).
-ln y log son logaritmo natural; sen es seno.
-Responde exactamente con este formato, sin texto fuera de él, sin markdown salvo los encabezados ##, y con las matemáticas en LaTeX entre \\( \\) o \\[ \\]:
-## Tema
-una sola palabra: separable, lineal, homogenea, exacta, bernoulli, segundo, indeterminados, variacion, euler o laplace
-${fe?`## Datos
-una sola línea JSON, sin markdown, con esta forma: {"orden":1,"f":"x - y","x0":0,"y0":1,"v0":0}. f es el lado derecho despejado de y' (o de y'' en segundo orden), escrito para math.js con x, y, y', sin, cos, log y ^. Si no se puede escribir así, usa {"orden":0}.
-## Ejercicio leído
-transcribe el enunciado de la foto en LaTeX
-`:''}## Paso 1: título corto
-explicación breve y desarrollo (añade los pasos necesarios, indicando qué fórmula usas)
-## Solución
-solución general y particular
-## Comprobación
-verifica en la ecuación y las condiciones
-## Cómo queda la gráfica
-comportamiento, dominio, asíntotas y puntos notables
-Si no hay solución elemental, dilo y explica cómo aproximarla.`;
-  est.textContent='Resolviendo… los pasos irán apareciendo.';
-  const res=await sample(q,{signal:ctl.signal,onText:({text})=>pinta(text),...(fe?{images:[fe]}:{})});
-  ultima=q.split('Método')[0]+res.text;pinta(res.text,true);
-  if(!$('pasos').children.length){const li=document.createElement('li');li.textContent=res.text;$('pasos').append(li);tex(li)}
-  est.textContent=res.truncated?'La respuesta quedó incompleta. Vuelve a resolver o pide un método más corto.':'Solución lista.';
- }catch(e){
-  if(e.text)pinta(e.text,true);
-  est.textContent=ctl&&ctl.signal.aborted?'Detenido.':e.code==='not_granted'?'Sin permiso no se puede generar el paso a paso. Pulsa «Resolver paso a paso» cuando quieras permitirlo.':e.code==='rate_limited'?'Llegaste al límite de uso. Espera un momento y vuelve a intentarlo.':'No se pudo completar. Pulsa «Resolver paso a paso» para reintentar.';
- }finally{$('go').disabled=false;$('pgo').disabled=!pfoto;$('stop').hidden=true}
+/* ===== Solucionador sin IA ===== */
+const m_=s=>'\\('+s+'\\)',M_=s=>'\\['+s+'\\]';
+function nf(v){
+ if(Math.abs(v)<1e-12)return '0';
+ const s=v<0?'-':'',a=Math.abs(v);
+ for(let d=1;d<=24;d++){const n=Math.round(a*d);if(n>0&&Math.abs(a*d-n)<1e-9)return d===1?s+n:s+'\\frac{'+n+'}{'+d+'}'}
+ return s+(+a.toPrecision(5));
 }
-let pfoto=null,purl='';
-async function reduce(f){try{const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||f),'image/jpeg',.88))}catch(_){return f}}
-async function ponFoto(f){if(!f||!/^image\//.test(f.type))return;pfoto=await reduce(f);if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(pfoto);
- $('pimg').src=purl;$('pimg').hidden=false;$('pgo').disabled=false;$('pquita').hidden=false;$('drop').firstElementChild.textContent='Foto lista. Pulsa «Resolver la foto»'}
-function quitaFoto(){pfoto=null;if(purl)URL.revokeObjectURL(purl);purl='';$('pimg').hidden=true;$('pimg').removeAttribute('src');$('pgo').disabled=true;$('pquita').hidden=true;$('drop').firstElementChild.textContent='Sube o toma una foto del ejercicio'}
-$('pfile').onchange=()=>{ponFoto($('pfile').files[0]);$('pfile').value=''};
-$('pquita').onclick=quitaFoto;$('pgo').onclick=()=>pfoto&&resolver(pfoto);
-$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pfile').click()}};
-['dragenter','dragover'].forEach(v=>$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.add('on')}));
-['dragleave','drop'].forEach(v=>$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.remove('on')}));
-$('drop').addEventListener('drop',e=>ponFoto(e.dataTransfer.files[0]));
-addEventListener('paste',e=>{const f=[...(e.clipboardData?e.clipboardData.files:[])][0];if(f&&$('resolver').hidden===false&&$('chat').hidden)ponFoto(f)});
-let ultima='',hist=[],foto=null,chatCtl=null,antes='';
+const pr=v=>v<0?'('+nf(v)+')':nf(v);
+const esExacto=v=>{for(let d=1;d<=24;d++){const n=Math.round(Math.abs(v)*d);if(Math.abs(Math.abs(v)*d-n)<1e-9)return true}return Math.abs(v)<1e-12};
+function suma(parts){
+ let out='';
+ for(const [c,t] of parts){
+  if(Math.abs(c)<1e-10)continue;
+  const a=Math.abs(c),neg=c<0;
+  const body=t===''?nf(a):(Math.abs(a-1)<1e-10?t:nf(a)+t);
+  out+=(out===''?(neg?'-':''):(neg?'-':'+'))+body;
+ }
+ return out||'0';
+}
+function T(o){
+ let t='';
+ if(o.s>0)t+=o.s===1?'x':'x^{'+o.s+'}';
+ if(o.k)t+='e^{'+(Math.abs(o.k-1)<1e-10?'':Math.abs(o.k+1)<1e-10?'-':nf(o.k))+'x}';
+ if(o.tr)t+=(o.tr==='c'?'\\cos':'\\sin')+(Math.abs(o.w-1)<1e-10?' x':'('+nf(o.w)+'x)');
+ return t;
+}
+const jpow=(n,x)=>[n===0?1:x**n,n===0?0:n*x**(n-1),n<2?0:n*(n-1)*x**(n-2)];
+const jmul=(u,v)=>[u[0]*v[0],u[1]*v[0]+u[0]*v[1],u[2]*v[0]+2*u[1]*v[1]+u[0]*v[2]];
+const jexp=(k,x)=>{const e=Math.exp(k*x);return[e,k*e,k*k*e]};
+const jcos=(w,x)=>[Math.cos(w*x),-w*Math.sin(w*x),-w*w*Math.cos(w*x)];
+const jsin=(w,x)=>[Math.sin(w*x),w*Math.cos(w*x),-w*w*Math.sin(w*x)];
+function jet(o,x){
+ let j=jpow(o.s||0,x);
+ if(o.k)j=jmul(j,jexp(o.k,x));
+ if(o.tr)j=jmul(j,o.tr==='c'?jcos(o.w,x):jsin(o.w,x));
+ return j;
+}
+function gauss(A){
+ const n=A.length;
+ for(let i=0;i<n;i++){
+  let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;
+  [A[i],A[p]]=[A[p],A[i]];
+  if(Math.abs(A[i][i])<1e-12)return null;
+  for(let r=0;r<n;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let c=i;c<=n;c++)A[r][c]-=f*A[i][c]}
+ }
+ return A.map((r,i)=>r[n]/r[i]);
+}
+function lstsq(fns,xs,ys){
+ const n=fns.length,A=Array.from({length:n},()=>Array(n+1).fill(0));
+ xs.forEach((x,i)=>{const row=fns.map(f=>f(x));for(let a=0;a<n;a++){for(let b=0;b<n;b++)A[a][b]+=row[a]*row[b];A[a][n]+=row[a]*ys[i]}});
+ return gauss(A);
+}
+function polyFit(g,xs,maxd){
+ const v=xs.map(g);if(v.some(t=>!Number.isFinite(t)))return null;
+ const tol=1e-7*(1+Math.max(...v.map(Math.abs)));
+ for(let d=0;d<=maxd;d++){
+  const c=lstsq(Array.from({length:d+1},(_,j)=>x=>x**j),xs,v);
+  if(c&&xs.every((x,i)=>Math.abs(c.reduce((s,a,j)=>s+a*x**j,0)-v[i])<tol))return c.map(a=>Math.abs(a)<1e-10?0:a);
+ }
+ return null;
+}
+function ajustaG(g,xs){
+ const v=xs.map(g);if(v.some(t=>!Number.isFinite(t)))return null;
+ const M=Math.max(...v.map(Math.abs)),tol=1e-7*(1+M);
+ if(M<1e-9)return{tipo:'cero'};
+ const pc=polyFit(g,xs,3);
+ if(pc)return{tipo:'poly',c:pc};
+ const x1=.3,x2=.9,g1=g(x1),g2=g(x2);
+ if(g1*g2>0){
+  const k=Math.log(g2/g1)/(x2-x1),A=g1/Math.exp(k*x1);
+  if(xs.every((x,i)=>Math.abs(A*Math.exp(k*x)-v[i])<tol))return{tipo:'exp',A,k:Math.abs(k)<1e-10?0:k};
+ }
+ const h=.25;
+ for(const x of xs){
+  const gx=g(x);if(Math.abs(gx)<1e-2)continue;
+  const cc=(g(x-h)+g(x+h))/(2*gx);
+  if(Math.abs(cc)<=1){
+   const w=Math.acos(cc)/h;
+   if(w>1e-6){
+    const c=lstsq([t=>Math.cos(w*t),t=>Math.sin(w*t)],xs,v);
+    if(c&&xs.every((t,i)=>Math.abs(c[0]*Math.cos(w*t)+c[1]*Math.sin(w*t)-v[i])<tol))return{tipo:'trig',A:c[0],B:c[1],w};
+   }
+  }
+  break;
+ }
+ return null;
+}
+function gTex(d){
+ if(d.tipo==='cero')return '0';
+ if(d.tipo==='poly')return suma(d.c.map((c,j)=>[c,T({s:j})]).reverse());
+ if(d.tipo==='exp')return suma([[d.A,T({k:d.k})]]);
+ return suma([[d.A,T({tr:'c',w:d.w})],[d.B,T({tr:'s',w:d.w})]]);
+}
+
+const KB_COMUN={
+ car:'La ecuación característica sale de probar '+m_('y=e^{rx}')+' en la ecuación homogénea. Cada derivada aporta un factor '+m_('r')+', y '+m_('e^{rx}')+' nunca vale 0, así que queda un polinomio en '+m_('r')+'. Sus raíces dicen qué funciones forman la solución.',
+ ci:'La solución general trae constantes libres ('+m_('C_1')+' y '+m_('C_2')+'). Las condiciones iniciales fijan una sola curva: se evalúa la solución (y su derivada) en el punto inicial, se igualan a los valores dados y se resuelve el sistema para las constantes.',
+ cpx:'Si las raíces son complejas, '+m_('r=\\alpha\\pm i\\beta')+', la fórmula de Euler convierte '+m_('e^{i\\beta x}')+' en senos y cosenos. Por eso la solución oscila con frecuencia '+m_('\\beta')+' y la parte real '+m_('\\alpha')+' decide si la amplitud crece, decae o se mantiene.',
+ dob:'Con una raíz doble solo se obtiene una solución, '+m_('e^{rx}')+'. La segunda se completa multiplicando por '+m_('x')+', y así las dos son independientes.',
+ part:'La solución particular se busca con la misma forma que el lado derecho '+m_('g(x)')+', con coeficientes por determinar. Si esa forma ya es solución de la homogénea (resonancia), se multiplica por '+m_('x')+' tantas veces como haga falta.',
+ euler:'Soy Euler, pero en este modo no uso inteligencia artificial: te explico cada paso con textos preparados. Prueba con las preguntas de abajo o escribe una palabra como «raíces», «condiciones», «particular» o «gráfica».'
+};
+
+function resuelveLocal(n,f,x0,y0,v0){
+ const xs=[-1.7,-1.1,-.6,-.2,.3,.7,1.2,1.9,2.4,2.9];
+ const msg='Sin IA, este modo resuelve: lineales de 2.º orden con coeficientes constantes (el lado derecho puede ser polinomio, exponencial, seno o coseno), lineales de 1.er orden con coeficiente constante y separables del tipo y′ = p(x)·y con p polinomio. Esta ecuación no es de esos tipos. La gráfica numérica sí funciona.';
+ const noG='El lado derecho de la ecuación no es de los que reconoce este modo (polinomio de grado 3 o menos, exponencial, o seno/coseno). La gráfica numérica sí funciona.';
+ let b=0,c=0,g,dg;
+ if(n===2){
+  g=x=>f(x,0,0);
+  const al=f(.37,1,0)-f(.37,0,0),be=f(.37,0,1)-f(.37,0,0);
+  const pts=[[-1.3,.8,-.4],[.9,-1.6,1.1],[2.2,.5,2.3],[.1,3,-2]];
+  for(const [x,y,v] of pts){const r=f(x,y,v);if(!(Math.abs(r-(g(x)+al*y+be*v))<1e-7*(1+Math.abs(r))))return{error:msg}}
+  b=-be;c=-al;
+ }else{
+  g=x=>f(x,0);
+  const al=x=>f(x,1)-f(x,0);
+  const pts=[[-1.3,.8],[.9,-1.6],[2.2,.5],[.1,3]];
+  for(const [x,y] of pts){const r=f(x,y);if(!(Math.abs(r-(g(x)+al(x)*y))<1e-7*(1+Math.abs(r))))return{error:msg}}
+  const a0=al(.37);
+  if(xs.every(x=>Math.abs(al(x)-a0)<1e-7*(1+Math.abs(a0)))){c=-a0}
+  else{
+   const dg0=ajustaG(g,xs);
+   if(!dg0||dg0.tipo!=='cero')return{error:msg};
+   const pc=polyFit(al,xs,3);
+   if(!pc)return{error:msg};
+   return sepPoly(f,pc,x0,y0);
+  }
+ }
+ dg=ajustaG(g,xs);
+ if(!dg)return{error:noG};
+ return cteCoef(n,f,b,c,g,dg,xs,x0,y0,v0);
+}
+
+function sepPoly(f,pc,x0,y0){
+ const Pc=[0,...pc.map((a,j)=>a/(j+1))];
+ const Pev=x=>Pc.reduce((s,a,j)=>s+a*x**j,0);
+ const Ptex=suma(Pc.map((a,j)=>[a,T({s:j})]).reverse());
+ const ptex=suma(pc.map((a,j)=>[a,T({s:j})]).reverse());
+ const C=y0*Math.exp(-Pev(x0));
+ const y=x=>C*Math.exp(Pev(x));
+ let err=0;
+ [x0-.4,x0+.3,x0+1].forEach(x=>{const h=1e-5,d=(y(x+h)-y(x-h))/(2*h),r=f(x,y(x));err=Math.max(err,Math.abs(d-r)/(1+Math.abs(r)))});
+ err=Math.max(err,Math.abs(y(x0)-y0));
+ if(!(err<1e-5))return{error:'No pude comprobar la solución obtenida, así que no la muestro. La gráfica numérica sí funciona.'};
+ const solTex=y0===0?'y=0':'y='+suma([[C,'e^{'+Ptex+'}']]);
+ const pasos=[
+  {t:'Paso 1: identificar la ecuación',x:'Se puede escribir como '+m_('y\'=p(x)\\,y')+' con '+m_('p(x)='+ptex)+'. Es de variables separables.',ayuda:'Una ecuación es separable si puedes dejar todo lo de y a un lado y todo lo de x al otro. Aquí '+m_('\\frac{dy}{y}=p(x)\\,dx')+'.'},
+  {t:'Paso 2: separar variables',x:M_('\\frac{dy}{y}='+'\\left('+ptex+'\\right)dx'),ayuda:'Se divide entre y (suponiendo y distinta de 0) y se multiplica por dx. Si y=0 es solución constante, se revisa aparte.'},
+  {t:'Paso 3: integrar',x:'Se integra cada lado:'+M_('\\ln|y|='+Ptex+'+K')+'Se aplica exponencial y se agrupa la constante como '+m_('C=\\pm e^{K}')+':'+M_('y=C\\,e^{'+Ptex+'}'),ayuda:'La integral de '+m_('\\frac{1}{y}')+' es '+m_('\\ln|y|')+'. Al quitar el logaritmo con exponencial, la constante de integración pasa a multiplicar.'},
+  {t:'Paso 4: condición inicial',x:'Con '+m_('y('+nf(x0)+')='+nf(y0))+' se obtiene '+m_('C='+nf(C))+(Math.abs(C-Math.round(C*1e5)/1e5)>1e-9?' (valor aproximado)':'')+'.',ayuda:'Se sustituye x y y por los valores iniciales en la solución general y se despeja C.'},
+  {t:'Solución',x:M_(solTex),ayuda:'Es la solución particular: pasa por el punto inicial que diste.'},
+  {t:'Comprobación',x:'Se derivó numéricamente la solución en varios puntos y se comparó con el lado derecho de la ecuación. La diferencia fue menor que '+m_('10^{-5}')+', y la solución cumple la condición inicial.',ayuda:'Comprobar es sustituir la solución en la ecuación original y ver que se cumple.'},
+  {t:'Cómo queda la gráfica',x:'La curva es una exponencial de un polinomio. '+(Pc.length>2&&Pc[Pc.length-1]>0?'Crece muy rápido hacia los extremos.':Pc.length>2&&Pc[Pc.length-1]<0?'Tiene forma de campana y se aplana hacia los extremos.':'Crece o decae de forma exponencial.')+' Nunca cruza el eje x.',ayuda:''}
+ ];
+ return{tema:'separable',pasos,kb:{porque:'La ecuación tiene la forma '+m_('y\'=p(x)y')+', así que se pueden separar las variables e integrar cada lado.',grafica:'La solución es '+m_('y=Ce^{P(x)}')+'. Como la exponencial es siempre positiva, la curva no cruza el eje x y tiene el signo de la condición inicial.',comprueba:'Se compara la derivada de la solución con '+m_('p(x)y')+' en varios puntos. Aquí coincidieron.'}};
+}
+
+function cteCoef(n,f,b,c,g,dg,xs,x0,y0,v0){
+ const rz=v=>Math.abs(v)<1e-12?0:v;
+ let hb,tipo,r1,r2,al_,be_,D=0,reales=[];
+ if(n===1){r1=rz(-c);hb=[{k:r1}];tipo='uno';reales=[r1]}
+ else{
+  D=rz(b*b-4*c);
+  if(D>0){r1=rz((-b+Math.sqrt(D))/2);r2=rz((-b-Math.sqrt(D))/2);hb=[{k:r1},{k:r2}];tipo='dist';reales=[r1,r2]}
+  else if(D===0){r1=rz(-b/2);hb=[{k:r1},{s:1,k:r1}];tipo='dob';reales=[r1,r1]}
+  else{al_=rz(-b/2);be_=Math.sqrt(-D)/2;hb=[{k:al_,tr:'c',w:be_},{k:al_,tr:'s',w:be_}];tipo='cpx'}
+ }
+ const L=(o,x)=>{const j=jet(o,x);return n===2?j[2]+b*j[1]+c*j[0]:j[1]+c*j[0]};
+ const mult=k=>reales.filter(r=>Math.abs(r-k)<1e-9).length;
+ let bp=[],yp=[],resonancia=0;
+ if(dg.tipo!=='cero'){
+  if(dg.tipo==='poly'){resonancia=mult(0);bp=dg.c.map((_,j)=>({s:resonancia+j}))}
+  else if(dg.tipo==='exp'){resonancia=mult(dg.k);bp=[{s:resonancia,k:dg.k}]}
+  else{resonancia=(tipo==='cpx'&&Math.abs(al_)<1e-9&&Math.abs(be_-dg.w)<1e-7)?1:0;bp=[{s:resonancia,tr:'c',w:dg.w},{s:resonancia,tr:'s',w:dg.w}]}
+  const cp=lstsq(bp.map(o=>x=>L(o,x)),xs,xs.map(g));
+  if(!cp)return{error:'No pude calcular la solución particular. La gráfica numérica sí funciona.'};
+  yp=bp.map((o,i)=>[cp[i],o]);
+ }
+ const sumJ=(parts,x)=>parts.reduce((s,[k,o])=>{const j=jet(o,x);return[s[0]+k*j[0],s[1]+k*j[1],s[2]+k*j[2]]},[0,0,0]);
+ const p0=sumJ(yp,x0);
+ let C;
+ if(n===1){C=[(y0-p0[0])/jet(hb[0],x0)[0]]}
+ else{
+  const j1=jet(hb[0],x0),j2=jet(hb[1],x0),det=j1[0]*j2[1]-j2[0]*j1[1];
+  C=[((y0-p0[0])*j2[1]-j2[0]*(v0-p0[1]))/det,(j1[0]*(v0-p0[1])-(y0-p0[0])*j1[1])/det];
+ }
+ const parts=hb.map((o,i)=>[C[i],o]).concat(yp);
+ let err=0;
+ [x0-.4,x0+.3,x0+1.1].forEach(x=>{
+  const j=sumJ(parts,x),lhs=n===2?j[2]:j[1],rhs=n===2?f(x,j[0],j[1]):f(x,j[0]);
+  err=Math.max(err,Math.abs(lhs-rhs)/(1+Math.abs(lhs)));
+ });
+ const j0=sumJ(parts,x0);
+ err=Math.max(err,Math.abs(j0[0]-y0),n===2?Math.abs(j0[1]-v0):0);
+ if(!(err<1e-6))return{error:'No pude comprobar la solución obtenida, así que no la muestro. La gráfica numérica sí funciona.'};
+
+ const aprox=[...C,...yp.map(p=>p[0])].some(v=>!esExacto(v))||reales.some(v=>!esExacto(v))||(tipo==='cpx'&&(!esExacto(al_)||!esExacto(be_)));
+ const letras=['A','B','C','D'];
+ const gl=gTex(dg);
+ const Y=n===2?'y\'\'':'y\'';
+ const ec=n===2?suma([[1,'y\'\''],[b,'y\''],[c,'y']]):suma([[1,'y\''],[c,'y']]);
+ const hom=suma(hb.map((o,i)=>[1,'C_{'+(i+1)+'}'+T(o)]).map(([a,t])=>[a,t]));
+ const pasos=[];
+ pasos.push({t:'Paso 1: identificar la ecuación',x:'Es una ecuación lineal de '+(n===2?'segundo':'primer')+' orden con coeficientes constantes. Pasando todo al lado izquierdo:'+M_(ec+'='+gl),
+  ayuda:'«Coeficientes constantes» significa que los números que multiplican a '+m_(n===2?'y\'\',\\;y\',\\;y':'y\',\\;y')+' no dependen de x. Con eso se puede usar la ecuación característica.'});
+ if(n===2){
+  pasos.push({t:'Paso 2: ecuación característica',x:'Primero se resuelve la ecuación homogénea (lado derecho igual a 0). Se prueba '+m_('y=e^{rx}')+', lo que lleva a:'+M_(suma([[1,'r^2'],[b,'r'],[c,'']])+'=0'),ayuda:KB_COMUN.car});
+  const disc='\\Delta='+pr(b)+'^2-4\\cdot'+pr(c)+'='+nf(b*b-4*c);
+  let raiz;
+  if(tipo==='dist')raiz='Como '+m_('\\Delta>0')+', hay dos raíces reales distintas:'+M_('r_{1,2}=\\frac{'+nf(-b)+'\\pm\\sqrt{'+nf(D)+'}}{2}')+M_('r_1='+nf(r1)+',\\qquad r_2='+nf(r2));
+  else if(tipo==='dob')raiz='Como '+m_('\\Delta=0')+', hay una raíz doble:'+M_('r='+nf(r1));
+  else raiz='Como '+m_('\\Delta<0')+', las raíces son complejas conjugadas:'+M_('r='+nf(al_)+'\\pm '+(Math.abs(be_-1)<1e-10?'':nf(be_))+'i');
+  pasos.push({t:'Paso 3: raíces',x:'Se calcula el discriminante:'+M_(disc)+raiz+(aprox?'Los valores con decimales son aproximados.':''),
+   ayuda:tipo==='dist'?'Con dos raíces reales distintas, cada una da una solución '+m_('e^{rx}')+'.':tipo==='dob'?KB_COMUN.dob:KB_COMUN.cpx});
+  let fh;
+  if(tipo==='dist')fh='Con dos raíces reales distintas:'+M_('y_h=C_1e^{r_1x}+C_2e^{r_2x}');
+  else if(tipo==='dob')fh='Con raíz doble:'+M_('y_h=(C_1+C_2x)e^{rx}');
+  else fh='Con raíces complejas:'+M_('y_h=e^{\\alpha x}\\left(C_1\\cos\\beta x+C_2\\sin\\beta x\\right)');
+  pasos.push({t:'Paso 4: solución de la homogénea',x:fh+'Con los valores de este ejercicio:'+M_('y_h='+hom),ayuda:'La solución homogénea es la combinación de las dos soluciones independientes encontradas. '+m_('C_1')+' y '+m_('C_2')+' quedan libres hasta usar las condiciones iniciales.'});
+ }else{
+  pasos.push({t:'Paso 2: solución de la homogénea',x:'Se resuelve '+m_('y\'+'+pr(c)+'y=0')+'. Se prueba '+m_('y=e^{rx}')+' y sale '+m_('r='+nf(r1))+'. Entonces:'+M_('y_h='+hom),ayuda:KB_COMUN.car});
+ }
+ let k=n===2?5:3;
+ if(dg.tipo!=='cero'){
+  let prop,regla;
+  if(dg.tipo==='poly'){const d=dg.c.length-1;regla='Como '+m_('g(x)')+' es un polinomio de grado '+d+', se propone un polinomio completo del mismo grado.';}
+  else if(dg.tipo==='exp')regla='Como '+m_('g(x)')+' es una exponencial, se propone un múltiplo de la misma exponencial.';
+  else regla='Como '+m_('g(x)')+' es un seno/coseno, se propone una combinación de seno y coseno con la misma frecuencia.';
+  prop='y_p='+suma(bp.map((o,i)=>[1,letras[i]+T(o)]));
+  const res=resonancia>0?' Esa forma ya aparece en la solución homogénea (resonancia), así que se multiplica por '+m_(resonancia===1?'x':'x^{'+resonancia+'}')+'.':'';
+  pasos.push({t:'Paso '+k+': solución particular',x:regla+res+M_(prop)+'Se sustituye en la ecuación y se igualan coeficientes (aquí se resolvió el sistema de forma numérica). Resulta:'+M_('y_p='+suma(yp.map(([a,o])=>[a,T(o)])))+(aprox?'(valores con decimales aproximados)':''),ayuda:KB_COMUN.part});
+  k++;
+ }
+ const gen=dg.tipo==='cero'?'y=y_h':'y=y_h+y_p';
+ pasos.push({t:'Paso '+k+': condiciones iniciales',x:'La solución general es '+m_(gen)+'. Se usan '+m_('y('+nf(x0)+')='+nf(y0))+(n===2?' y '+m_('y\'('+nf(x0)+')='+nf(v0)):'')+' para hallar '+(n===2?'las constantes':'la constante')+':'+M_(n===2?'C_1='+nf(C[0])+',\\qquad C_2='+nf(C[1]):'C='+nf(C[0])),ayuda:KB_COMUN.ci});
+ const sol=suma(parts.map(([a,o])=>[a,T(o)]));
+ pasos.push({t:'Solución',x:M_('y='+sol),ayuda:'Es la solución particular del problema: cumple la ecuación y pasa por las condiciones iniciales.'});
+ pasos.push({t:'Comprobación',x:'Se evaluó la solución y sus derivadas en tres puntos y se sustituyó en la ecuación original. La diferencia fue menor que '+m_('10^{-6}')+', y se cumplen las condiciones iniciales.',ayuda:'Comprobar es sustituir la solución en la ecuación y ver que el resultado coincide con el lado derecho.'});
+ const mx=tipo==='uno'?r1:tipo==='dist'?Math.max(r1,r2):tipo==='dob'?r1:al_;
+ let gr;
+ if(mx<-1e-9)gr='Los términos de la homogénea se apagan al crecer x (tienden a 0)'+(dg.tipo==='cero'?', así que la curva tiende a 0.':', así que a la larga la curva sigue a la solución particular.');
+ else if(mx>1e-9)gr='Algún término de la homogénea crece exponencialmente, así que la curva se dispara hacia arriba o hacia abajo al crecer x.';
+ else gr=tipo==='dob'?'La homogénea crece de forma lineal con x.':'La homogénea no se apaga ni explota: se mantiene constante'+(tipo==='cpx'?' en amplitud':'')+'.';
+ if(tipo==='cpx')gr+=' Oscila con frecuencia '+m_('\\beta='+nf(be_))+' (periodo aproximado '+(2*Math.PI/be_).toFixed(2)+').';
+ pasos.push({t:'Cómo queda la gráfica',x:gr,ayuda:''});
+ const grafKB=gr;
+ return{tema:n===2?(dg.tipo==='cero'?'segundo':'indeterminados'):(dg.tipo==='cero'?'separable':'lineal'),pasos,
+  kb:{porque:'La ecuación es lineal con coeficientes constantes. Para esas ecuaciones la solución es '+m_('y=y_h+y_p')+': la homogénea sale de la ecuación característica y la particular se propone con la forma del lado derecho.',grafica:grafKB,comprueba:'Se evaluó la solución y sus derivadas en tres puntos, se sustituyó en la ecuación y se revisaron las condiciones iniciales. Coincidieron.'}};
+}
+
+let ultima=null,antes='',tema;
+$('vf').onclick=()=>{ve('formulas');const d=$('d-'+tema);if(d){d.open=true;d.scrollIntoView()}};
 function previa(){const k=$('ord').value+norm();if(k===antes)return;antes=k;
  $('pv').textContent='\\['+($('ord').value==='2'?"y''":"y'")+'='+math.parse(norm()).toTex().replace(/\bv\b/g,"y'")+'\\]';tex($('pv'))}
 ['x','y',"y'",'^','*','/','(',')','sen(','cos(','ln(','e^'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{const i=$('f');i.setRangeText(t,i.selectionStart,i.selectionEnd,'end');i.focus();dibuja()};$('keys').append(b)});
 const zoom=k=>{const a=+$('a').value,b=+$('b').value,c=(a+b)/2,m=(b-a)/2*k;$('a').value=+(c-m).toFixed(2);$('b').value=+(c+m).toFixed(2);dibuja()};
 $('zi').onclick=()=>zoom(.5);$('zo').onclick=()=>zoom(2);
+
+$('go').onclick=()=>{
+ const est=$('estado');
+ let f;try{f=compila()}catch(e){est.textContent='Revisa la ecuación antes de resolver: '+e.message;return}
+ $('pasos').textContent='';$('vf').hidden=true;ultima=null;
+ const n=+$('ord').value;let r;
+ try{r=resuelveLocal(n,f,+$('x0').value,+$('y0').value,+$('v0').value)}catch(e){r={error:'No pude resolver esta ecuación. La gráfica numérica sí funciona.'}}
+ if(r.error){est.textContent=r.error;return}
+ ultima=r;tema=r.tema;$('vf').hidden=!$('d-'+tema);
+ r.pasos.forEach(p=>{const li=document.createElement('li'),h=document.createElement('h3'),q=document.createElement('p');
+  h.textContent=p.t;q.textContent=p.x;if(/^Soluci/.test(p.t))li.className='fin';li.append(h,q);if(p.ayuda)li.append(duda(p));$('pasos').append(li);tex(li)});
+ est.textContent='Solución lista.';
+};
+
 function burbuja(rol,t){const d=document.createElement('div'),p=document.createElement('p');d.className='m'+(rol==='user'?' yo':'');
- if(rol!=='user'){const a=document.createElement('span');a.className='av';d.append(a)}p.textContent=t;d.append(p);$('msgs').append(d);$('msgs').scrollTop=1e9;return d}
-function abre(){$('chat').hidden=false;$('fab').hidden=true;if(!$('msgs').children.length)burbuja('assistant','¡Hola! Soy Euler. Pregúntame cualquier duda o envíame una foto del ejercicio.')}
-function duda(tit){const b=document.createElement('button');b.textContent='No entendí esto';b.onclick=()=>{abre();envia('No entendí la parte «'+tit+'». Explícamela más despacio.')};return b}
-async function envia(t){
- t=t.trim();if((!t&&!foto)||chatCtl)return;t=t||'Ayúdame con el ejercicio de la foto.';
- abre();const img=foto;foto=null;$('adj').textContent='';$('txt').value='';
- burbuja('user',t+(img?' 📷':''));const d=burbuja('assistant','Pensando…'),p=d.lastChild;
- hist.push({role:'user',content:t});const c=chatCtl=new AbortController();d.classList.add('pensando');$('env').disabled=true;
- try{
-  const s=await pideIA();if(!s)throw{code:'sin'};
-  const ctx=`Eres Euler, un tutor paciente de ecuaciones diferenciales (si te preguntan, te llamas Euler). Responde en el idioma del estudiante (normalmente español), breve y claro, con las matemáticas en LaTeX entre \\( \\) o \\[ \\] y sin markdown. Ecuación en pantalla: ${$('ord').value==='2'?"y''":"y'"} = ${$('f').value}, con x0=${$('x0').value}, y0=${$('y0').value}${$('ord').value==='2'?", y'0="+$('v0').value:''}.${ultima?' Solución que se le mostró:\n'+ultima.slice(0,5000):''}`;
-  const o={signal:c.signal,cache:false,onText:({text})=>{p.textContent=text;$('msgs').scrollTop=1e9}};if(img)o.images=[img];
-  const res=await s([{role:'user',content:ctx},{role:'assistant',content:'Entendido.'},...hist.slice(-7)],o);
-  p.textContent=res.text;hist.push({role:'assistant',content:res.text});tex(p);
- }catch(e){hist.pop();p.textContent=e.code==='sin'?'Euler no está disponible en esta vista. Abre la página en claude.ai con tu sesión iniciada.':e.code==='not_granted'?'Sin tu permiso no puedo responder. Pulsa Enviar otra vez cuando quieras permitirlo.':e.code==='rate_limited'?'Llegaste al límite de uso. Espera un momento.':'No pude responder. Envía tu duda otra vez.';if(img){foto=img;$('adj').textContent='La foto sigue adjunta.'}}
- finally{d.classList.remove('pensando');chatCtl=null;$('env').disabled=false}
+ if(rol!=='user'){const a=document.createElement('span');a.className='av';d.append(a)}p.textContent=t;d.append(p);$('msgs').append(d);$('msgs').scrollTop=1e9;if(rol!=='user')tex(p);return d}
+function abre(){$('chat').hidden=false;$('fab').hidden=true;if(!$('msgs').children.length)burbuja('assistant','¡Hola! Soy Euler. Te explico cada paso de la solución. Toca una pregunta o escríbeme una palabra como «raíces», «condiciones» o «gráfica».')}
+function duda(p){const b=document.createElement('button');b.textContent='No entendí esto';b.onclick=()=>{abre();burbuja('user','No entendí «'+p.t+'»');burbuja('assistant',p.ayuda)};return b}
+const EJ=[[1,'-2*y + 3',0,1],[1,'y + e^(2*x)',0,1],[1,'2*x*y',0,1],[1,'-y + x',0,1],[2,"-3*y' - 2*y",0,1,0],[2,'-4*y',0,1,2],[2,"-2*y' - 5*y",0,1,0],[2,"4*y' - 4*y",0,1,0],[2,'-y + 3*sen(2*x)',0,0,1],[2,"3*y' - 2*y + e^(3*x)",0,1,0]];
+function otro(){const act=$('f').value;const l=EJ.filter(e=>e[1]!==act);const e=l[Math.floor(Math.random()*l.length)];carga(e);$('go').click();return 'Te puse este ejercicio: '+(e[0]===2?"y'' = ":"y' = ")+e[1]+'. Mira la solución y pregúntame lo que no entiendas.'}
+function responde(t){
+ const q=t.toLowerCase();const kb=ultima&&ultima.kb||{};
+ if(/ejercicio|parecid|otro/.test(q))return otro();
+ if(/gr[aá]fic|curva|pendiente|campo/.test(q))return kb.grafica||'Primero pulsa «Resolver paso a paso» y luego te explico la gráfica. Las rayitas son el campo de pendientes: cada una indica hacia dónde va la solución en ese punto.';
+ if(/comprob|verific/.test(q))return kb.comprueba||KB_COMUN.euler;
+ if(/por qu|m[eé]todo|c[oó]mo se resuelve/.test(q))return kb.porque||'Pulsa «Resolver paso a paso» y te digo qué método se usó y por qué.';
+ if(/caracter|ra[ií]c|ra[ií]ces/.test(q))return KB_COMUN.car;
+ if(/condici|constante|c1|c2/.test(q))return KB_COMUN.ci;
+ if(/compleja|oscil|seno|coseno/.test(q))return KB_COMUN.cpx;
+ if(/doble|repetid/.test(q))return KB_COMUN.dob;
+ if(/particular|indetermin|resonan/.test(q))return KB_COMUN.part;
+ return KB_COMUN.euler;
 }
+function envia(t){t=t.trim();if(!t)return;abre();$('txt').value='';burbuja('user',t);burbuja('assistant',responde(t))}
 $('fab').onclick=()=>{abre();$('txt').focus()};$('cx').onclick=()=>{$('chat').hidden=true;$('fab').hidden=false};
-$('nuevo').onclick=()=>{if(chatCtl)chatCtl.abort();hist=[];$('msgs').textContent='';abre()};
+$('nuevo').onclick=()=>{$('msgs').textContent='';abre()};
 $('env').onclick=()=>envia($('txt').value);$('txt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)envia($('txt').value)};
-$('foto').onclick=()=>$('file').click();$('file').onchange=()=>{foto=$('file').files[0]||null;$('adj').textContent=foto?'Foto lista: '+foto.name:'';$('file').value=''};
-['¿Por qué este método?','Explícame la gráfica','Dame un ejercicio parecido'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>envia(t);$('sug').append(b)});
+['¿Por qué este método?','Explícame la gráfica','¿Cómo se comprueba?','Dame un ejercicio parecido'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>envia(t);$('sug').append(b)});
 orden();ve(location.hash==='#formulas'?'formulas':'resolver',1);
 </script>
-
-</body></html>
+</body>
+</html>

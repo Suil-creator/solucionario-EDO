@@ -1,10 +1,6 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Campo de soluciones: ecuaciones diferenciales</title>
-<meta name="claude:search" content="Solucionador de ecuaciones diferenciales de primer y segundo orden en español. Escribes la ecuación y obtienes la solución paso a paso y su gráfica con campo de pendientes. Tiene un tutor con IA y avatar de muñeco para resolver dudas, también con fotos. Incluye un formulario de EDO: separables, lineales, exactas, Bernoulli, Laplace y más.">
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Campo de soluciones</title>
+<meta name="claude:search" content="Solucionador de ecuaciones diferenciales de primer y segundo orden en español. Subes una foto del ejercicio o escribes la ecuación y obtienes la solución paso a paso y su gráfica con campo de pendientes. Incluye a Euler, un tutor con IA y avatar de muñeco para resolver dudas, también con fotos. Incluye un formulario de EDO: separables, lineales, exactas, Bernoulli, Laplace y más.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef4f3;--card:#fff;--ink:#14213d;--soft:#56657f;--grid:#d5e3e2;--field:#4f8f95;--curve:#c2185b;--acc:#1d4ed8;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -33,6 +29,15 @@ input,select{background:var(--bg);border:1.5px solid var(--grid);border-radius:8
 .row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
 .row label{flex:1;min-width:80px;font-size:.9rem;color:var(--soft)}
 small{color:var(--soft)}
+.m p{line-height:1.45}
+#drop{border:2px dashed var(--grid);border-radius:12px;padding:14px;text-align:center;cursor:pointer;display:block;margin:8px 0}
+#drop.on,#drop:hover{border-color:var(--acc)}
+#drop span{display:block;color:var(--soft);font-size:.92rem}
+#pimg{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:8px auto 0}
+.foto h3{margin-top:4px}
+hr{border:0;border-top:1.5px solid var(--grid);margin:14px 0}
+li button{font-size:.85rem;padding:3px 10px}
+@media(max-width:480px){h1{font-size:1.4rem}canvas{height:340px}#fab{font-size:.95rem}}
 canvas{width:100%;height:420px;display:block;border-radius:8px;touch-action:manipulation;cursor:crosshair}
 ol{list-style:none;padding:0;margin:0}
 li{border-left:3px solid var(--field);padding:2px 0 2px 14px;margin:16px 0}
@@ -59,8 +64,6 @@ summary{cursor:pointer;font:600 1.1rem "Bricolage Grotesque",sans-serif}
 #sug button,#keys button{white-space:nowrap;font-size:.9rem;padding:4px 10px}
 #pv{overflow-x:auto;min-height:1.6em}
 </style>
-</head>
-<body>
 <div class="wrap">
 <claude-header>
 <h1>Campo de soluciones</h1>
@@ -71,10 +74,17 @@ summary{cursor:pointer;font:600 1.1rem "Bricolage Grotesque",sans-serif}
 <main id="resolver" class="layout">
 <section class="box form">
 <h2>Escribe tu ecuación</h2>
+<div class="foto">
+<h3>Resolver desde una foto</h3>
+<label id="drop" for="pfile" tabindex="0"><b>Sube o toma una foto del ejercicio</b><span>También puedes arrastrarla o pegarla (Ctrl+V)</span><img id="pimg" alt="Foto del ejercicio" hidden></label>
+<input type="file" id="pfile" accept="image/*" hidden>
+<div class="row"><button class="main" id="pgo" disabled>Resolver la foto</button><button id="pquita" hidden>Quitar foto</button></div>
+</div>
+<hr>
+<h3>O escribe la ecuación</h3>
 <div class="row"><select id="ord" aria-label="Orden"><option value="1">Primer orden</option><option value="2">Segundo orden</option></select></div>
 <div class="eq"><b id="lhs">y′ =</b><input id="f" value="x - y" aria-label="Lado derecho de la ecuación" autocapitalize="off" spellcheck="false"></div>
 <div id="pv" aria-label="Así se interpreta tu ecuación"></div><div class="row" id="keys"></div>
-<small>Usa * para multiplicar, ^ para potencias, sen, cos, ln, e^x y y' para la derivada. Si tienes M dx + N dy = 0, escribe −(M)/(N).</small>
 <div class="row">
 <label>x₀<input id="x0" type="number" step="any" value="0"></label>
 <label>y(x₀)<input id="y0" type="number" step="any" value="1"></label>
@@ -103,9 +113,9 @@ summary{cursor:pointer;font:600 1.1rem "Bricolage Grotesque",sans-serif}
 
 <main id="formulas" hidden></main>
 </div>
-<button id="fab" aria-label="Abrir el tutor"><span class="av"></span>¿Dudas?</button>
-<aside id="chat" hidden aria-label="Tutor de ecuaciones">
-<div class="row"><span class="av"></span><h3 style="flex:1">Tu tutor</h3><button id="nuevo">Borrar</button><button id="cx" aria-label="Cerrar">✕</button></div>
+<button id="fab" aria-label="Preguntarle a Euler"><span class="av"></span>Pregúntale a Euler</button>
+<aside id="chat" hidden aria-label="Euler, tu tutor de ecuaciones">
+<div class="row"><span class="av"></span><h3 style="flex:1">Euler</h3><button id="nuevo">Borrar</button><button id="cx" aria-label="Cerrar">✕</button></div>
 <div id="msgs" aria-live="polite"></div>
 <div id="sug"></div>
 <small id="adj" style="padding:0 12px"></small>
@@ -146,7 +156,7 @@ F.forEach(([id,t,d,l,e])=>{
  if(e){const b=document.createElement('button');b.textContent='Probar un ejemplo';b.onclick=()=>{carga(e);if(id==='laplace')$('met').value='Laplace';ve('resolver')};n.append(b)}
  $('formulas').append(n)});
 tex($('formulas'));
-[0,1,4,5].forEach(i=>{const b=document.createElement('button');b.textContent=['Separable','Lineal','','','Bernoulli','2.º orden'][i];b.onclick=()=>carga(F[i][4]);$('ejs').append(b)});
+[[0,'Separable'],[1,'Lineal'],[4,'Bernoulli'],[5,'2.º orden'],[8,'Cauchy-Euler'],[9,'Laplace']].forEach(([i,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{carga(F[i][4]);if(F[i][0]==='laplace')$('met').value='Laplace'};$('ejs').append(b)});
 
 function ve(v,sin){const f=v==='formulas';$('formulas').hidden=!f;$('resolver').hidden=f;$('tf').setAttribute('aria-pressed',f);$('tr').setAttribute('aria-pressed',!f);if(!sin)location.hash=v;if(!f)dibuja()}
 $('tr').onclick=()=>ve('resolver');$('tf').onclick=()=>ve('formulas');
@@ -191,39 +201,48 @@ function dibuja(){
 cv.onclick=e=>{if($('ord').value!=='1'||!M)return;const r=cv.getBoundingClientRect();
  $('x0').value=(M.a+(e.clientX-r.left)/M.w*(M.b-M.a)).toFixed(2);$('y0').value=(M.hi-(e.clientY-r.top)/M.h*(M.hi-M.lo)).toFixed(2);dibuja();
  $('nota').textContent='Nueva condición inicial. Pulsa «Resolver paso a paso» para actualizar el desarrollo.'};
-['f','x0','y0','v0','a','b'].forEach(i=>$(i).oninput=dibuja);
+let raf=0;const luego=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(dibuja)};
+['f','x0','y0','v0','a','b'].forEach(i=>$(i).oninput=luego);
+$('f').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('go').click()}};
 $('ord').onchange=()=>{orden();dibuja()};
 new ResizeObserver(dibuja).observe(cv);
 new MutationObserver(dibuja).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',dibuja);
 
-const IA=window.claude&&window.claude.use?window.claude.use('sample'):Promise.resolve(null);
+let _ia=null;
+const pideIA=()=>_ia||(_ia=Promise.resolve().then(()=>window.claude&&window.claude.use?window.claude.use('sample'):null).catch(e=>{_ia=null;throw e}));
 let ctl,tema;
 $('stop').onclick=()=>ctl&&ctl.abort();
 $('vf').onclick=()=>{ve('formulas');const d=$('d-'+tema);d.open=true;d.scrollIntoView()};
-$('go').onclick=async()=>{
+$('go').onclick=()=>resolver(null);
+async function resolver(fe){
  const est=$('estado');
- try{compila()}catch(e){est.textContent='Revisa la ecuación antes de resolver: '+e.message;return}
- $('go').disabled=true;$('pasos').textContent='';ultima='';$('vf').hidden=true;est.textContent='Preparando la solución…';
+ if(!fe){try{compila()}catch(e){est.textContent='Revisa la ecuación antes de resolver: '+e.message;return}}
+ $('go').disabled=true;$('pgo').disabled=true;$('pasos').textContent='';ultima='';$('vf').hidden=true;est.textContent='Preparando la solución…';
  let hechos=0;
  const pinta=(t,fin)=>{const S=t.split(/^##[ \t]*/m).slice(1);
   for(;hechos<S.length-(fin?0:1);hechos++){const i=S[hechos].indexOf('\n'),tit=S[hechos].slice(0,i<0?undefined:i).trim(),txt=i<0?'':S[hechos].slice(i+1).trim();
    if(tit==='Tema'){tema=txt.toLowerCase();$('vf').hidden=!$('d-'+tema);continue}
+   if(tit==='Datos'){try{const d=JSON.parse(txt.replace(/```\w*/g,'').trim());if(d&&d.f&&(d.orden==1||d.orden==2)){carga([+d.orden,String(d.f),+d.x0||0,+d.y0||0,+d.v0||0])}}catch(_){}continue}
    const li=document.createElement('li'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=tit;p.textContent=txt;if(/^Soluci/.test(tit))li.className='fin';li.append(h,p,duda(tit));$('pasos').append(li);tex(li)}};
  try{
-  const sample=await IA;
+  const sample=await pideIA();
   if(!sample){est.textContent='El paso a paso no está disponible en esta vista. Abre la página en claude.ai con tu sesión iniciada. La gráfica y las fórmulas sí funcionan.';return}
   ctl=new AbortController();$('stop').hidden=false;
   const n=$('ord').value,ci=`y(${$('x0').value})=${$('y0').value}`+(n==='2'?`, y'(${$('x0').value})=${$('v0').value}`:'');
-  const q=`Eres profesor de ecuaciones diferenciales. Resuelve en español, con rigor y paso a paso para un estudiante:
-${n==='2'?"y''":"y'"} = ${$('f').value}
-Condiciones iniciales: ${ci}
+  const enun=fe?'La imagen adjunta contiene el ejercicio. Léelo con cuidado. Si algo es ilegible o falta un dato, dilo en el primer paso y resuelve con la interpretación más razonable.':`${n==='2'?"y''":"y'"} = ${$('f').value}\nCondiciones iniciales: ${ci}`;
+  const q=`Eres Euler, profesor de ecuaciones diferenciales. Resuelve en español, con rigor y paso a paso para un estudiante:
+${enun}
 Método pedido: ${$('met').value||'el más adecuado'} (si no aplica, explícalo y usa otro).
 ln y log son logaritmo natural; sen es seno.
 Responde exactamente con este formato, sin texto fuera de él, sin markdown salvo los encabezados ##, y con las matemáticas en LaTeX entre \\( \\) o \\[ \\]:
 ## Tema
 una sola palabra: separable, lineal, homogenea, exacta, bernoulli, segundo, indeterminados, variacion, euler o laplace
-## Paso 1: título corto
+${fe?`## Datos
+una sola línea JSON, sin markdown, con esta forma: {"orden":1,"f":"x - y","x0":0,"y0":1,"v0":0}. f es el lado derecho despejado de y' (o de y'' en segundo orden), escrito para math.js con x, y, y', sin, cos, log y ^. Si no se puede escribir así, usa {"orden":0}.
+## Ejercicio leído
+transcribe el enunciado de la foto en LaTeX
+`:''}## Paso 1: título corto
 explicación breve y desarrollo (añade los pasos necesarios, indicando qué fórmula usas)
 ## Solución
 solución general y particular
@@ -233,15 +252,27 @@ verifica en la ecuación y las condiciones
 comportamiento, dominio, asíntotas y puntos notables
 Si no hay solución elemental, dilo y explica cómo aproximarla.`;
   est.textContent='Resolviendo… los pasos irán apareciendo.';
-  const res=await sample(q,{signal:ctl.signal,onText:({text})=>pinta(text)});
+  const res=await sample(q,{signal:ctl.signal,onText:({text})=>pinta(text),...(fe?{images:[fe]}:{})});
   ultima=q.split('Método')[0]+res.text;pinta(res.text,true);
   if(!$('pasos').children.length){const li=document.createElement('li');li.textContent=res.text;$('pasos').append(li);tex(li)}
   est.textContent=res.truncated?'La respuesta quedó incompleta. Vuelve a resolver o pide un método más corto.':'Solución lista.';
  }catch(e){
   if(e.text)pinta(e.text,true);
-  est.textContent=ctl&&ctl.signal.aborted?'Detenido.':e.code==='not_granted'?'Sin permiso para usar Claude no se puede generar el paso a paso.':e.code==='rate_limited'?'Llegaste al límite de uso. Espera un momento y vuelve a intentarlo.':'No se pudo completar. Pulsa «Resolver paso a paso» para reintentar.';
- }finally{$('go').disabled=false;$('stop').hidden=true}
-};
+  est.textContent=ctl&&ctl.signal.aborted?'Detenido.':e.code==='not_granted'?'Sin permiso no se puede generar el paso a paso. Pulsa «Resolver paso a paso» cuando quieras permitirlo.':e.code==='rate_limited'?'Llegaste al límite de uso. Espera un momento y vuelve a intentarlo.':'No se pudo completar. Pulsa «Resolver paso a paso» para reintentar.';
+ }finally{$('go').disabled=false;$('pgo').disabled=!pfoto;$('stop').hidden=true}
+}
+let pfoto=null,purl='';
+async function reduce(f){try{const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||f),'image/jpeg',.88))}catch(_){return f}}
+async function ponFoto(f){if(!f||!/^image\//.test(f.type))return;pfoto=await reduce(f);if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(pfoto);
+ $('pimg').src=purl;$('pimg').hidden=false;$('pgo').disabled=false;$('pquita').hidden=false;$('drop').firstElementChild.textContent='Foto lista. Pulsa «Resolver la foto»'}
+function quitaFoto(){pfoto=null;if(purl)URL.revokeObjectURL(purl);purl='';$('pimg').hidden=true;$('pimg').removeAttribute('src');$('pgo').disabled=true;$('pquita').hidden=true;$('drop').firstElementChild.textContent='Sube o toma una foto del ejercicio'}
+$('pfile').onchange=()=>{ponFoto($('pfile').files[0]);$('pfile').value=''};
+$('pquita').onclick=quitaFoto;$('pgo').onclick=()=>pfoto&&resolver(pfoto);
+$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pfile').click()}};
+['dragenter','dragover'].forEach(v=>$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.add('on')}));
+['dragleave','drop'].forEach(v=>$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.remove('on')}));
+$('drop').addEventListener('drop',e=>ponFoto(e.dataTransfer.files[0]));
+addEventListener('paste',e=>{const f=[...(e.clipboardData?e.clipboardData.files:[])][0];if(f&&$('resolver').hidden===false&&$('chat').hidden)ponFoto(f)});
 let ultima='',hist=[],foto=null,chatCtl=null,antes='';
 function previa(){const k=$('ord').value+norm();if(k===antes)return;antes=k;
  $('pv').textContent='\\['+($('ord').value==='2'?"y''":"y'")+'='+math.parse(norm()).toTex().replace(/\bv\b/g,"y'")+'\\]';tex($('pv'))}
@@ -250,7 +281,7 @@ const zoom=k=>{const a=+$('a').value,b=+$('b').value,c=(a+b)/2,m=(b-a)/2*k;$('a'
 $('zi').onclick=()=>zoom(.5);$('zo').onclick=()=>zoom(2);
 function burbuja(rol,t){const d=document.createElement('div'),p=document.createElement('p');d.className='m'+(rol==='user'?' yo':'');
  if(rol!=='user'){const a=document.createElement('span');a.className='av';d.append(a)}p.textContent=t;d.append(p);$('msgs').append(d);$('msgs').scrollTop=1e9;return d}
-function abre(){$('chat').hidden=false;$('fab').hidden=true;if(!$('msgs').children.length)burbuja('assistant','¡Hola! Soy tu tutor. Pregúntame cualquier duda o envíame una foto del ejercicio.')}
+function abre(){$('chat').hidden=false;$('fab').hidden=true;if(!$('msgs').children.length)burbuja('assistant','¡Hola! Soy Euler. Pregúntame cualquier duda o envíame una foto del ejercicio.')}
 function duda(tit){const b=document.createElement('button');b.textContent='No entendí esto';b.onclick=()=>{abre();envia('No entendí la parte «'+tit+'». Explícamela más despacio.')};return b}
 async function envia(t){
  t=t.trim();if((!t&&!foto)||chatCtl)return;t=t||'Ayúdame con el ejercicio de la foto.';
@@ -258,21 +289,20 @@ async function envia(t){
  burbuja('user',t+(img?' 📷':''));const d=burbuja('assistant','Pensando…'),p=d.lastChild;
  hist.push({role:'user',content:t});const c=chatCtl=new AbortController();d.classList.add('pensando');$('env').disabled=true;
  try{
-  const s=await IA;if(!s)throw{code:'sin'};
-  const ctx=`Eres un tutor paciente de ecuaciones diferenciales. Responde en el idioma del estudiante (normalmente español), breve y claro, con las matemáticas en LaTeX entre \\( \\) o \\[ \\] y sin markdown. Ecuación en pantalla: ${$('ord').value==='2'?"y''":"y'"} = ${$('f').value}, con x0=${$('x0').value}, y0=${$('y0').value}${$('ord').value==='2'?", y'0="+$('v0').value:''}.${ultima?' Solución que se le mostró:\n'+ultima.slice(0,5000):''}`;
+  const s=await pideIA();if(!s)throw{code:'sin'};
+  const ctx=`Eres Euler, un tutor paciente de ecuaciones diferenciales (si te preguntan, te llamas Euler). Responde en el idioma del estudiante (normalmente español), breve y claro, con las matemáticas en LaTeX entre \\( \\) o \\[ \\] y sin markdown. Ecuación en pantalla: ${$('ord').value==='2'?"y''":"y'"} = ${$('f').value}, con x0=${$('x0').value}, y0=${$('y0').value}${$('ord').value==='2'?", y'0="+$('v0').value:''}.${ultima?' Solución que se le mostró:\n'+ultima.slice(0,5000):''}`;
   const o={signal:c.signal,cache:false,onText:({text})=>{p.textContent=text;$('msgs').scrollTop=1e9}};if(img)o.images=[img];
   const res=await s([{role:'user',content:ctx},{role:'assistant',content:'Entendido.'},...hist.slice(-7)],o);
   p.textContent=res.text;hist.push({role:'assistant',content:res.text});tex(p);
- }catch(e){hist.pop();p.textContent=e.code==='sin'?'El tutor no está disponible en esta vista. Abre la página en claude.ai con tu sesión iniciada.':e.code==='not_granted'?'Sin tu permiso para usar Claude no puedo responder.':e.code==='rate_limited'?'Llegaste al límite de uso. Espera un momento.':'No pude responder. Envía tu duda otra vez.';if(img){foto=img;$('adj').textContent='La foto sigue adjunta.'}}
+ }catch(e){hist.pop();p.textContent=e.code==='sin'?'Euler no está disponible en esta vista. Abre la página en claude.ai con tu sesión iniciada.':e.code==='not_granted'?'Sin tu permiso no puedo responder. Pulsa Enviar otra vez cuando quieras permitirlo.':e.code==='rate_limited'?'Llegaste al límite de uso. Espera un momento.':'No pude responder. Envía tu duda otra vez.';if(img){foto=img;$('adj').textContent='La foto sigue adjunta.'}}
  finally{d.classList.remove('pensando');chatCtl=null;$('env').disabled=false}
 }
 $('fab').onclick=()=>{abre();$('txt').focus()};$('cx').onclick=()=>{$('chat').hidden=true;$('fab').hidden=false};
 $('nuevo').onclick=()=>{if(chatCtl)chatCtl.abort();hist=[];$('msgs').textContent='';abre()};
 $('env').onclick=()=>envia($('txt').value);$('txt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)envia($('txt').value)};
 $('foto').onclick=()=>$('file').click();$('file').onchange=()=>{foto=$('file').files[0]||null;$('adj').textContent=foto?'Foto lista: '+foto.name:'';$('file').value=''};
-IA.then(async s=>{const l=s&&await s.limits();if(!l||!l.images)$('foto').hidden=true}).catch(()=>{});
 ['¿Por qué este método?','Explícame la gráfica','Dame un ejercicio parecido'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>envia(t);$('sug').append(b)});
 orden();ve(location.hash==='#formulas'?'formulas':'resolver',1);
 </script>
-</body>
-</html>
+
+</body></html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Campo de soluciones</title>
-<meta name="claude:search" content="Solucionador de ecuaciones diferenciales en español que funciona sin inteligencia artificial y sin conexión a servicios externos. Escribes la ecuación y obtienes la solución paso a paso y su gráfica con campo de pendientes. Resuelve lineales de primer y segundo orden con coeficientes constantes y separables sencillas. Incluye un formulario de EDO y a Euler, un asistente que explica cada paso.">
+<meta name="claude:search" content="Solucionador de ecuaciones diferenciales en español que funciona sin inteligencia artificial y sin conexión a servicios externos. Escribes la ecuación y obtienes la solución paso a paso y su gráfica con campo de pendientes. Lee ecuaciones desde una foto con un lector de texto del navegador. Resuelve lineales de primer y segundo orden con coeficientes constantes y separables sencillas. Incluye un formulario de EDO y a Euler, un asistente que explica cada paso.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef4f3;--card:#fff;--ink:#14213d;--soft:#56657f;--grid:#d5e3e2;--field:#4f8f95;--curve:#c2185b;--acc:#1d4ed8;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -80,8 +80,16 @@ summary{cursor:pointer;font:600 1.1rem "Bricolage Grotesque",sans-serif}
 <main id="resolver" class="layout">
 <section class="box form">
 <h2>Escribe tu ecuación</h2>
+<div class="foto">
+<h3>Resolver desde una foto</h3>
+<label id="drop" for="pfile" tabindex="0"><b>Sube o toma una foto del ejercicio</b><span>Funciona mejor con texto impreso o escrito en computadora. También puedes arrastrarla o pegarla (Ctrl+V)</span><img id="pimg" alt="Foto del ejercicio" hidden></label>
+<input type="file" id="pfile" accept="image/*" hidden>
+<div class="row"><button class="main" id="pgo" disabled>Leer la foto</button><button id="pquita" hidden>Quitar foto</button></div>
+</div>
+<hr>
+<h3>O escribe la ecuación</h3>
 <div class="row"><select id="ord" aria-label="Orden"><option value="1">Primer orden</option><option value="2">Segundo orden</option></select></div>
-<div class="eq"><b id="lhs">y′ =</b><input id="f" value="x - y" aria-label="Lado derecho de la ecuación" autocapitalize="off" spellcheck="false"></div>
+<div class="eq"><b id="lhs">y′ =</b><input id="f" value="x - y" placeholder="Ej.: x - y   o   y'' + 3y' + 2y = 0" aria-label="Lado derecho de la ecuación" autocapitalize="off" spellcheck="false"></div>
 <div id="pv" aria-label="Así se interpreta tu ecuación"></div><div class="row" id="keys"></div>
 <div class="row">
 <label>x₀<input id="x0" type="number" step="any" value="0"></label>
@@ -160,8 +168,26 @@ $('tr').onclick=()=>ve('resolver');$('tf').onclick=()=>ve('formulas');
 addEventListener('hashchange',()=>ve(location.hash==='#formulas'?'formulas':'resolver',1));
 
 function orden(){const d=$('ord').value==='2';$('lhs').textContent=d?'y″ =':'y′ =';$('lv').hidden=!d}
-function norm(){return $('f').value.toLowerCase().replace(/[’′]/g,"'").replace(/−/g,'-').replace(/y\s*'/g,' v ').replace(/arc ?(sen|sin)/g,'asin').replace(/arc ?cos/g,'acos').replace(/arc ?(tan|tg)/g,'atan').replace(/sen/g,'sin').replace(/tg/g,'tan').replace(/ln/g,'log')}
-function compila(){const s=norm();
+function limpia(t){return t.toLowerCase().replace(/[’′‘´`ʼ]/g,"'").replace(/″|"/g,"''").replace(/[−–—]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/²/g,'^2').replace(/³/g,'^3').replace(/[{\[]/g,'(').replace(/[}\]]/g,')')
+ .replace(/d\s*(?:\^\s*2|2)\s*y\s*\/\s*d\s*x\s*(?:\^\s*2|2)/g,"y''").replace(/d\s*y\s*\/\s*d\s*x/g,"y'").replace(/y\s*\(\s*x\s*\)/g,'y')
+ .replace(/y\s*'\s*'/g,' a ').replace(/y\s*'/g,' v ').replace(/xy/g,'x*y').replace(/yx/g,'y*x')
+ .replace(/arc ?(sen|sin)/g,'asin').replace(/arc ?cos/g,'acos').replace(/arc ?(tan|tg)/g,'atan').replace(/sen/g,'sin').replace(/tg/g,'tan').replace(/ln/g,'log')}
+function norm(){return limpia($('f').value)}
+function compila(){
+ const raw=$('f').value,s=norm(),eq=raw.includes('=');
+ $('lhs').hidden=eq;
+ if(eq){
+  const p=s.split('=');if(p.length!==2||!p[0].trim()||!p[1].trim())throw Error('escribe la ecuación con un solo signo =.');
+  if(!/\b[va]\b/.test(s))throw Error('no veo la derivada y′ o y″ en la ecuación.');
+  const cl=math.compile(p[0]),cr=math.compile(p[1]),n=/\ba\b/.test(s)?2:1;
+  const F=(x,y,v,a)=>{const sc={x,y,v,a},r=cl.evaluate(sc)-cr.evaluate(sc);return typeof r==='number'?r:NaN};
+  const t0=F(1.234,.567,.89,.45);if(!Number.isFinite(t0))throw Error('no pude evaluar la ecuación.');
+  if($('ord').value!==String(n)){$('ord').value=String(n);orden()}
+  const d=n===2?F(1.234,.567,.89,1)-F(1.234,.567,.89,0):F(1.234,.567,1,0)-F(1.234,.567,0,0);
+  if(!(Math.abs(d)>1e-9))throw Error('no puedo despejar la derivada de mayor orden.');
+  return n===2?(x,y,v)=>-F(x,y,v,0)/(F(x,y,v,1)-F(x,y,v,0)):(x,y)=>-F(x,y,0,0)/(F(x,y,1,0)-F(x,y,0,0));
+ }
+ if(/\ba\b/.test(s))throw Error('para usar y″ escribe la ecuación completa con =.');
  if($('ord').value==='1'&&/\bv\b/.test(s))throw Error('En primer orden no uses y’ a la derecha.');
  const c=math.compile(s);c.evaluate({x:1.234,y:.567,v:.89});
  return(x,y,v)=>{const r=c.evaluate({x,y,v});return typeof r==='number'?r:NaN}}
@@ -459,9 +485,70 @@ function cteCoef(n,f,b,c,g,dg,xs,x0,y0,v0){
 }
 
 let ultima=null,antes='',tema;
+/* ===== foto con lector de texto (OCR) en el navegador, sin IA de pago ===== */
+let pfoto=null,purl='';
+async function reduce(f){try{const bm=await createImageBitmap(f),k=Math.min(1,1800/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||f),'image/png'))}catch(_){return f}}
+function otsu(h,tot){let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,max=0,th=128;for(let t=0;t<256;t++){wB+=h[t];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=t*h[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>max){max=v;th=t}}return th}
+async function binariza(f){
+ const bm=await createImageBitmap(f),k=Math.min(3,1800/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+ c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);
+ const im=g.getImageData(0,0,c.width,c.height),d=im.data,h=new Array(256).fill(0);
+ for(let i=0;i<d.length;i+=4){const v=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);d[i]=v;h[v]++}
+ const th=otsu(h,d.length/4);
+ for(let i=0;i<d.length;i+=4){const v=d[i]>th?255:0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}
+ g.putImageData(im,0,0);return await new Promise(r=>c.toBlob(r,'image/png'));
+}
+function cargaTess(){
+ if(window.Tesseract)return Promise.resolve();
+ return new Promise((ok,no)=>{
+  const urls=['https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'];let i=0;
+  const sig=()=>{if(i>=urls.length)return no(Error('no se pudo cargar el lector de texto (revisa tu conexión)'));const s=document.createElement('script');s.src=urls[i++];s.onload=()=>ok();s.onerror=()=>{s.remove();sig()};document.head.append(s)};
+  sig()});
+}
+async function ocr(blob,est){
+ await cargaTess();
+ const r=await Tesseract.recognize(blob,'eng',{logger:m=>{if(m.status==='recognizing text')est.textContent='Leyendo la foto… '+Math.round(m.progress*100)+'%';else if(m.status)est.textContent='Preparando el lector… ('+m.status+')'}});
+ return r.data.text||'';
+}
+function usaTexto(txt){
+ const est=$('estado');
+ let t=txt.replace(/[’′‘´`ʼ]/g,"'").replace(/″/g,"''").replace(/[−–—]/g,'-');
+ const num='(-?\\d*\\.?\\d+)';
+ let m=t.match(new RegExp("y\\s*'\\s*\\(\\s*"+num+"\\s*\\)\\s*=\\s*"+num));
+ if(m){$('x0').value=m[1];$('v0').value=m[2];t=t.replace(m[0],' ')}
+ m=t.match(new RegExp("y\\s*\\(\\s*"+num+"\\s*\\)\\s*=\\s*"+num));
+ if(m){$('x0').value=m[1];$('y0').value=m[2];t=t.replace(m[0],' ')}
+ const lin=t.split(/\n|;/).map(l=>l.trim().replace(/^\s*(\d+|[a-z])[\).:]\s+/i,'').replace(/[.,;:]+$/,'').trim()).filter(l=>l.includes('=')&&/y/i.test(l));
+ if(!lin.length){est.textContent='No encontré una ecuación con «=» en la foto. Esto leí: «'+txt.trim().replace(/\s+/g,' ').slice(0,160)+'». Prueba con una foto más nítida o escríbela a mano.';return}
+ $('f').value=lin[0];dibuja();
+ est.textContent='Leí: «'+lin[0]+'». Revisa que coincida con tu ejercicio (el lector se equivoca a veces), corrígela en el cuadro si hace falta y pulsa «Resolver paso a paso».';
+}
+async function ponFoto(f){if(!f||!/^image\//.test(f.type))return;pfoto=await reduce(f);if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(pfoto);
+ $('pimg').src=purl;$('pimg').hidden=false;$('pgo').disabled=false;$('pquita').hidden=false;$('drop').firstElementChild.textContent='Foto lista. Pulsa «Leer la foto»'}
+function quitaFoto(){pfoto=null;if(purl)URL.revokeObjectURL(purl);purl='';$('pimg').hidden=true;$('pimg').removeAttribute('src');$('pgo').disabled=true;$('pquita').hidden=true;$('drop').firstElementChild.textContent='Sube o toma una foto del ejercicio'}
+$('pfile').onchange=()=>{ponFoto($('pfile').files[0]);$('pfile').value=''};
+$('pquita').onclick=quitaFoto;
+$('pgo').onclick=async()=>{
+ if(!pfoto)return;const est=$('estado');$('pgo').disabled=true;
+ try{
+  est.textContent='Preparando la foto…';
+  let txt=await ocr(await binariza(pfoto),est);
+  if(!txt.includes('=')){txt=await ocr(pfoto,est)}
+  usaTexto(txt);
+ }catch(e){est.textContent='No pude leer la foto: '+(e&&e.message||'error')+'. Puedes escribir la ecuación a mano.'}
+ finally{$('pgo').disabled=!pfoto}
+};
+$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pfile').click()}};
+['dragenter','dragover'].forEach(v=>$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.add('on')}));
+['dragleave','drop'].forEach(v=>$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.remove('on')}));
+$('drop').addEventListener('drop',e=>ponFoto(e.dataTransfer.files[0]));
+addEventListener('paste',e=>{const f=[...(e.clipboardData?e.clipboardData.files:[])][0];if(f&&$('resolver').hidden===false&&$('chat').hidden)ponFoto(f)});
+
 $('vf').onclick=()=>{ve('formulas');const d=$('d-'+tema);if(d){d.open=true;d.scrollIntoView()}};
 function previa(){const k=$('ord').value+norm();if(k===antes)return;antes=k;
- $('pv').textContent='\\['+($('ord').value==='2'?"y''":"y'")+'='+math.parse(norm()).toTex().replace(/\bv\b/g,"y'")+'\\]';tex($('pv'))}
+ const s=norm(),fix=t=>math.parse(t).toTex().replace(/\bv\b/g,"y'").replace(/\ba\b/g,"y''");
+ let tx;if(s.includes('=')){const p=s.split('=');tx=fix(p[0])+'='+fix(p[1])}else tx=($('ord').value==='2'?"y''":"y'")+'='+fix(s);
+ $('pv').textContent='\\['+tx+'\\]';tex($('pv'))}
 ['x','y',"y'",'^','*','/','(',')','sen(','cos(','ln(','e^'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{const i=$('f');i.setRangeText(t,i.selectionStart,i.selectionEnd,'end');i.focus();dibuja()};$('keys').append(b)});
 const zoom=k=>{const a=+$('a').value,b=+$('b').value,c=(a+b)/2,m=(b-a)/2*k;$('a').value=+(c-m).toFixed(2);$('b').value=+(c+m).toFixed(2);dibuja()};
 $('zi').onclick=()=>zoom(.5);$('zo').onclick=()=>zoom(2);
